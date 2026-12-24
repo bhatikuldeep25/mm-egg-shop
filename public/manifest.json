@@ -1,0 +1,12 @@
+{
+  "name": "MM Egg Shop",
+  "short_name": "MM Shop",
+  "description": "Internal shop management for MM Egg Shop",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
