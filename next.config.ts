@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
+  trailingSlash: true,
+  basePath: process.env.GITHUB_PAGES === "true" ? "/mm-egg-shop" : "",
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {
