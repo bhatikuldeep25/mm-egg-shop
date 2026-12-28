@@ -727,65 +727,7 @@ grant execute on function public.request_record_change(text, uuid, public.approv
 grant execute on function public.review_edit_request(uuid, public.approval_status) to authenticated;
 grant execute on function public.set_shop_status(public.shop_state, text) to authenticated;
 
--- Seed the Phase 1 inventory and 10 initial menu items. created_by is resolved
--- to the first configured partner; create the two partners before running seed.
-insert into public.inventory_items(name, unit, on_hand, minimum_quantity, average_unit_cost, created_by)
-select seed.name, seed.unit, seed.on_hand, seed.minimum_quantity, seed.average_unit_cost,
-       (select id from public.partners order by created_at limit 1)
-from (values
-  ('Raw Eggs', 'pieces', 180::numeric, 60::numeric, 5.20::numeric),
-  ('Water Bottles', 'bottles', 30::numeric, 12::numeric, 12::numeric),
-  ('Advance Cigarettes', 'sticks', 30::numeric, 10::numeric, 10::numeric),
-  ('Goldflake Cigarettes', 'sticks', 30::numeric, 10::numeric, 10::numeric),
-  ('Liberty Cigarettes', 'sticks', 20::numeric, 10::numeric, 4::numeric),
-  ('Soya Sticks', 'pieces', 30::numeric, 12::numeric, 5::numeric),
-  ('Peanuts Packs', 'packs', 20::numeric, 10::numeric, 5::numeric),
-  ('Cooking Oil', 'litres', 4::numeric, 2::numeric, 145::numeric),
-  ('Butter', 'grams', 1000::numeric, 250::numeric, 0.65::numeric),
-  ('Masala', 'packs', 6::numeric, 3::numeric, 24::numeric),
-  ('Gas Cylinder', 'cylinders', 1::numeric, 1::numeric, 950::numeric),
-  ('Packaging', 'pieces', 100::numeric, 25::numeric, 1::numeric)
-) as seed(name, unit, on_hand, minimum_quantity, average_unit_cost)
-where exists (select 1 from public.partners)
-on conflict (name) do nothing;
-
-insert into public.menu_items(name, category, selling_price, cost_price, created_by)
-select seed.name, seed.category, seed.selling_price, seed.cost_price,
-       (select id from public.partners order by created_at limit 1)
-from (values
-  ('Raw Egg', 'Eggs', 8::numeric, 5.20::numeric),
-  ('Omelette (2 Eggs)', 'Eggs', 40::numeric, 15::numeric),
-  ('Fried Egg', 'Eggs', 15::numeric, 7.50::numeric),
-  ('Boiled Egg', 'Eggs', 12::numeric, 5.80::numeric),
-  ('Water Bottle (Pani)', 'Beverages', 20::numeric, 12::numeric),
-  ('Advance', 'Cigarettes', 15::numeric, 10::numeric),
-  ('Goldflake', 'Cigarettes', 15::numeric, 10::numeric),
-  ('Liberty', 'Cigarettes', 7::numeric, 4::numeric),
-  ('Soya Stick', 'Snacks', 10::numeric, 5::numeric),
-  ('Peanuts', 'Snacks', 10::numeric, 5::numeric)
-) as seed(name, category, selling_price, cost_price)
-where exists (select 1 from public.partners)
-on conflict (name) do nothing;
-
-insert into public.menu_item_recipes(menu_item_id, inventory_item_id, quantity_per_sale, created_by)
-select menu.id, inventory.id, seed.quantity
-     , (select id from public.partners order by created_at limit 1)
-from (values
-  ('Raw Egg', 'Raw Eggs', 1::numeric),
-  ('Omelette (2 Eggs)', 'Raw Eggs', 2::numeric),
-  ('Fried Egg', 'Raw Eggs', 1::numeric),
-  ('Boiled Egg', 'Raw Eggs', 1::numeric),
-  ('Water Bottle (Pani)', 'Water Bottles', 1::numeric),
-  ('Advance', 'Advance Cigarettes', 1::numeric),
-  ('Goldflake', 'Goldflake Cigarettes', 1::numeric),
-  ('Liberty', 'Liberty Cigarettes', 1::numeric),
-  ('Soya Stick', 'Soya Sticks', 1::numeric),
-  ('Peanuts', 'Peanuts Packs', 1::numeric)
-) as seed(menu_name, inventory_name, quantity)
-join public.menu_items menu on menu.name = seed.menu_name
-join public.inventory_items inventory on inventory.name = seed.inventory_name
-on conflict (menu_item_id, inventory_item_id) do nothing;
-
+-- Start with the shop closed and no sample inventory, menu, or transaction rows.
 insert into public.shop_status(singleton, status, created_by, changed_by)
 select true, 'closed', id, id from public.partners order by created_at limit 1
 on conflict (singleton) do nothing;
@@ -793,5 +735,4 @@ on conflict (singleton) do nothing;
 -- Authenticated users must also be listed in partners. Do not expose a public
 -- sign-up route and disable "Allow new users to sign up" in Supabase Auth.
 -- Before running this schema, create exactly two partner Auth users and set
--- their display_name user metadata; they are registered above and become the
--- creator for the initial seed rows.
+-- their display_name user metadata; they are registered above.

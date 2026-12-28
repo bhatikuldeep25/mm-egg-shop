@@ -35,11 +35,6 @@ const navItems: { id: Section; label: string; icon: typeof Home; group: string }
 const categoryFilters = ["All", "Eggs", "Beverages", "Cigarettes", "Snacks"] as const;
 const partnerNames = ["Kuldeep", "Manish"];
 type StockHistoryEntry = { id: string; item: string; type: string; quantity: number; detail: string; date: string; partner: string; lossAmount?: number };
-const initialStockHistory: StockHistoryEntry[] = [
-  { id: "m1", item: "Raw Eggs", type: "Stock in", quantity: 120, detail: "Sharma Poultry · tray conversion", date: new Date().toISOString(), partner: "Kuldeep" },
-  { id: "m2", item: "Raw Eggs", type: "Sale", quantity: -14, detail: "Auto-deduct · 9 transactions", date: new Date(Date.now() - 3_600_000).toISOString(), partner: "Manish" },
-  { id: "m3", item: "Liberty", type: "Wastage", quantity: -2, detail: "Damaged pack", date: new Date(Date.now() - 86_400_000).toISOString(), partner: "Kuldeep", lossAmount: 8 },
-];
 const noSubscribe = () => () => {};
 const clientHydrated = () => true;
 const serverHydrated = () => false;
@@ -47,7 +42,9 @@ const serverHydrated = () => false;
 function loadDemoData(): ShopData {
   if (typeof window === "undefined") return createInitialData();
   try {
-    const saved = window.localStorage.getItem("mm-egg-shop-demo-v1");
+    const saved = window.localStorage.getItem("mm-egg-shop-demo-v2");
+    window.localStorage.removeItem("mm-egg-shop-demo-v1");
+    window.localStorage.removeItem("mm-egg-shop-stock-history-v1");
     return saved ? { ...createInitialData(), ...(JSON.parse(saved) as Partial<ShopData>) } : createInitialData();
   } catch (error) {
     console.error("Could not load saved demo workspace.", error);
@@ -56,13 +53,13 @@ function loadDemoData(): ShopData {
 }
 
 function loadStockHistory(): StockHistoryEntry[] {
-  if (typeof window === "undefined") return initialStockHistory;
+  if (typeof window === "undefined") return [];
   try {
-    const saved = window.localStorage.getItem("mm-egg-shop-stock-history-v1");
-    return saved ? JSON.parse(saved) as StockHistoryEntry[] : initialStockHistory;
+    const saved = window.localStorage.getItem("mm-egg-shop-stock-history-v2");
+    return saved ? JSON.parse(saved) as StockHistoryEntry[] : [];
   } catch (error) {
     console.error("Could not load stock movement history.", error);
-    return initialStockHistory;
+    return [];
   }
 }
 
@@ -143,7 +140,7 @@ export default function ShopApp() {
   useEffect(() => {
     if (!ready) return;
     try {
-      window.localStorage.setItem("mm-egg-shop-demo-v1", JSON.stringify(data));
+      window.localStorage.setItem("mm-egg-shop-demo-v2", JSON.stringify(data));
     } catch (error) {
       console.error("Could not persist demo workspace.", error);
       showToast("Browser storage is full; this change may not persist.");
@@ -153,7 +150,7 @@ export default function ShopApp() {
   useEffect(() => {
     if (!ready) return;
     try {
-      window.localStorage.setItem("mm-egg-shop-stock-history-v1", JSON.stringify(stockHistory));
+      window.localStorage.setItem("mm-egg-shop-stock-history-v2", JSON.stringify(stockHistory));
     } catch (error) {
       console.error("Could not persist stock movement history.", error);
     }
